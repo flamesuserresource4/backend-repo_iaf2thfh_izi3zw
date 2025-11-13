@@ -1,48 +1,52 @@
 """
-Database Schemas
+Database Schemas for AWS Cloud Club Student Community Day 2025 - Ahmedabad
 
-Define your MongoDB collection schemas here using Pydantic models.
-These schemas are used for data validation in your application.
-
-Each Pydantic model represents a collection in your database.
-Model name is converted to lowercase for the collection name:
-- User -> "user" collection
-- Product -> "product" collection
-- BlogPost -> "blogs" collection
+Each Pydantic model corresponds to a MongoDB collection (lowercased class name).
 """
 
-from pydantic import BaseModel, Field
-from typing import Optional
+from pydantic import BaseModel, Field, EmailStr
+from typing import Optional, List, Literal
+from datetime import datetime
 
-# Example schemas (replace with your own):
 
-class User(BaseModel):
-    """
-    Users collection schema
-    Collection name: "user" (lowercase of class name)
-    """
-    name: str = Field(..., description="Full name")
-    email: str = Field(..., description="Email address")
-    address: str = Field(..., description="Address")
-    age: Optional[int] = Field(None, ge=0, le=120, description="Age in years")
-    is_active: bool = Field(True, description="Whether user is active")
+class Event(BaseModel):
+    title: str = Field(..., description="Event title")
+    subtitle: Optional[str] = Field(None, description="Tagline or subtitle")
+    venue: str = Field(..., description="Venue name and address")
+    city: str = Field(..., description="City name")
+    date: str = Field(..., description="Event date (human readable)")
+    start_time: Optional[str] = Field(None, description="Start time")
+    end_time: Optional[str] = Field(None, description="End time")
+    about: Optional[str] = Field(None, description="About the event")
+    price_in_inr: int = Field(..., ge=0, description="Ticket price in INR")
+    currency: Literal["INR"] = "INR"
+    agenda: Optional[List[dict]] = Field(default_factory=list, description="Agenda items")
+    speakers: Optional[List[dict]] = Field(default_factory=list, description="Speakers list")
+    sponsors: Optional[List[dict]] = Field(default_factory=list, description="Sponsors list")
 
-class Product(BaseModel):
-    """
-    Products collection schema
-    Collection name: "product" (lowercase of class name)
-    """
-    title: str = Field(..., description="Product title")
-    description: Optional[str] = Field(None, description="Product description")
-    price: float = Field(..., ge=0, description="Price in dollars")
-    category: str = Field(..., description="Product category")
-    in_stock: bool = Field(True, description="Whether product is in stock")
 
-# Add your own schemas here:
-# --------------------------------------------------
+class Registration(BaseModel):
+    name: str
+    email: EmailStr
+    phone: str = Field(..., min_length=8, max_length=15)
+    college: str
+    ticket_type: Literal["student", "faculty", "guest"] = "student"
+    amount: int = Field(..., ge=0, description="Amount to be charged in paise")
+    currency: Literal["INR"] = "INR"
+    status: Literal["initiated", "paid", "failed"] = "initiated"
+    order_id: Optional[str] = None
+    payment_id: Optional[str] = None
+    notes: Optional[dict] = Field(default_factory=dict)
 
-# Note: The Flames database viewer will automatically:
-# 1. Read these schemas from GET /schema endpoint
-# 2. Use them for document validation when creating/editing
-# 3. Handle all database operations (CRUD) directly
-# 4. You don't need to create any database endpoints!
+
+class Payment(BaseModel):
+    order_id: str
+    payment_id: Optional[str] = None
+    signature: Optional[str] = None
+    status: Literal["created", "captured", "failed", "refunded"] = "created"
+    amount: int
+    currency: Literal["INR"] = "INR"
+    email: Optional[EmailStr] = None
+    name: Optional[str] = None
+    created_at: Optional[datetime] = None
+    meta: Optional[dict] = Field(default_factory=dict)
